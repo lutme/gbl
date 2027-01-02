@@ -69,6 +69,8 @@ func TestStreamTermination(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			w := &streamSink{ResponseRecorder: httptest.NewRecorder(), short: short}
 			s := testStream(t, w)
+			log := new(eventLog)
+			s.logger = log
 			var failures, completions atomic.Int32
 			want := errSSESerializationPanic
 			if short {
@@ -98,6 +100,9 @@ func TestStreamTermination(t *testing.T) {
 			s.OnError(onError)
 			s.OnComplete(func() { completions.Add(1) })
 			synctest.Wait()
+			if len(log.events) != 1 || log.events[0] != "ESSE stream failed" {
+				t.Fatalf("expected one stream failure log, got %v", log.events)
+			}
 			if failures.Load() != 1 || completions.Load() != 1 || !errors.Is(s.Send("late"), want) {
 				t.Fatalf("failed=%d completed=%d", failures.Load(), completions.Load())
 			}
