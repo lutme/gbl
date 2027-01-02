@@ -5,11 +5,19 @@
 package boot
 
 import (
+	"errors"
 	"testing"
 	"time"
 
 	"github.com/gblgo/gbl/boot/internal/snapshot"
 )
+
+func TestSourceFailurePreservesCause(t *testing.T) {
+	cause := errors.New("remote unavailable")
+	if !errors.Is(loadFailure{cause}, cause) {
+		t.Fatal("source errors must preserve the cause for retries")
+	}
+}
 
 type failingChanges struct {
 	Source
